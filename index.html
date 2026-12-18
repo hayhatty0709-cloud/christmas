@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102c25">
+<meta name="description" content="聖誕公仔尋寶大作戰：四位公仔挑戰隨機迷宮，猜猜誰能找到真正的禮物！">
+<title>聖誕公仔尋寶大作戰 🎄</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800;900&display=swap');
+:root{
+ --pine:#123b30;--pine2:#1c5543;--red:#bd3442;--red2:#e45b62;--gold:#f2c96d;
+ --cream:#fff9ec;--ink:#20352e;--muted:#718078;--glass:rgba(255,255,255,.9);
+ --shadow:0 18px 50px rgba(8,35,27,.18);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{min-height:100%;background:#0e2b24}
+body{margin:0;min-height:100vh;font-family:"Noto Sans TC","PingFang TC",sans-serif;color:var(--ink);
+ background:radial-gradient(ellipse at 12% 10%,rgba(247,220,158,.18),transparent 28%),
+ radial-gradient(ellipse at 90% 15%,rgba(224,92,96,.18),transparent 24%),
+ linear-gradient(145deg,#0b2922,#174536 58%,#0d2c25);overflow-x:hidden}
+body:before,body:after{content:"";position:fixed;pointer-events:none;z-index:0;border:1px solid rgba(242,201,109,.18);border-radius:50%}
+body:before{width:440px;height:440px;top:-270px;left:-150px}
+body:after{width:520px;height:520px;bottom:-380px;right:-180px}
+.snow-layer{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.snow-dot{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.75;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(30px,110vh,0)}}
+.site{position:relative;z-index:2;max-width:1180px;margin:auto;padding:20px 22px 28px}
+.topline{display:flex;align-items:center;justify-content:space-between;color:#f8e9c8;font-size:12px;letter-spacing:2px;font-weight:800}
+.brand{display:flex;align-items:center;gap:9px}
+.brand-mark{width:34px;height:34px;border:1px solid rgba(242,201,109,.65);border-radius:50%;display:grid;place-items:center;font-size:18px}
+.top-tag{border:1px solid rgba(242,201,109,.45);border-radius:30px;padding:7px 13px;color:#f6d88e}
+.hero{text-align:center;color:#fff;margin:23px auto 18px}
+.eyebrow{color:#f3d48e;font-size:12px;letter-spacing:4px;font-weight:800}
+h1{font-size:clamp(30px,5.5vw,58px);line-height:1.14;margin:10px 0 8px;font-weight:900;letter-spacing:1px;text-shadow:0 4px 0 rgba(0,0,0,.12)}
+h1 span{color:#f3d48e}
+.subtitle{color:rgba(255,255,255,.78);font-size:14px;margin:0}
+.hero-decor{font-size:22px;letter-spacing:13px;margin-top:13px;color:#f3d48e}
+.main-card{background:var(--cream);border:1px solid rgba(255,255,255,.65);border-radius:26px;box-shadow:var(--shadow);overflow:hidden}
+.toolbar{padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:rgba(255,255,255,.75);border-bottom:1px solid #eadfc9}
+.toolbar-group{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;cursor:pointer;border:0;transition:transform .15s,filter .15s,background .15s}
+button:active{transform:translateY(1px) scale(.99)}
+.btn{border-radius:12px;padding:10px 14px;font-size:13px;font-weight:800;background:#f1e8d7;color:#365247}
+.btn:hover{filter:brightness(.97)}
+.btn.primary{background:var(--red);color:white;box-shadow:0 4px 0 #8e2532}
+.btn.green{background:var(--pine2);color:#fff;box-shadow:0 4px 0 #103a2e}
+.btn.gold{background:#f2d58e;color:#543e17}
+.btn.active{background:#3e2b60;color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.statusbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 18px;background:#f9f0df;color:#6e5540;font-size:12px;font-weight:800}
+.status-message{display:flex;align-items:center;gap:8px}
+.live-dot{width:8px;height:8px;background:#36a66e;border-radius:50%;box-shadow:0 0 0 4px rgba(54,166,110,.12)}
+.game-wrap{padding:16px 18px 10px}
+.canvas-shell{position:relative;background:#fffefa;border:1px solid #e8dcc6;border-radius:18px;padding:9px;box-shadow:inset 0 0 0 4px rgba(255,255,255,.75)}
+canvas{display:block;width:100%;height:min(58vh,560px);min-height:310px;touch-action:manipulation;border-radius:11px}
+.canvas-label{position:absolute;top:17px;left:19px;background:rgba(255,249,236,.9);padding:5px 9px;border-radius:8px;font-size:10px;letter-spacing:1px;color:#8c6c42;font-weight:900;pointer-events:none}
+.legend{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:9px 18px 17px}
+.character{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #eee3d0;border-radius:13px;padding:9px 10px;min-width:0}
+.char-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:21px;background:#f7f1e6;flex-shrink:0}
+.char-name{font-size:12px;font-weight:900;color:#29483c}
+.char-role{font-size:10px;color:#89948d;margin-top:2px}
+.bottom-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;margin-top:14px}
+.panel{background:rgba(255,249,236,.96);border:1px solid rgba(255,255,255,.7);border-radius:19px;padding:15px 17px;box-shadow:0 10px 25px rgba(0,0,0,.08)}
+.panel-title{font-size:13px;font-weight:900;color:#315244;margin:0 0 11px;display:flex;align-items:center;gap:7px}
+.difficulty{display:flex;gap:7px;flex-wrap:wrap}
+.diff{padding:8px 12px;border-radius:10px;background:#eee6d8;color:#6c695e;font-size:12px;font-weight:800}
+.diff.selected{background:var(--pine2);color:#fff;box-shadow:0 3px 0 #103a2e}
+.hint{font-size:11px;line-height:1.6;color:#7a867e;margin:10px 0 0}
+.character-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.char-btn{background:#f1e8d7;border-radius:11px;padding:9px 4px;color:#315244;font-size:11px;font-weight:900}
+.char-btn span{display:block;font-size:20px;margin-bottom:4px}
+.char-btn:hover{background:#e9dcc3}
+.footer-note{text-align:center;color:rgba(255,255,255,.56);font-size:11px;padding:18px 0 2px;letter-spacing:.5px}
+.modal{position:fixed;inset:0;z-index:10;background:rgba(4,19,15,.72);display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(7px)}
+.modal.show{display:flex}
+.modal-box{width:min(430px,100%);background:var(--cream);border:2px solid #e7c777;border-radius:24px;text-align:center;padding:28px 24px;box-shadow:0 25px 80px rgba(0,0,0,.35);animation:pop .3s ease}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+.modal-emoji{font-size:58px}
+.modal-kicker{font-size:10px;letter-spacing:3px;color:#a47b39;font-weight:900;margin-top:8px}
+.modal-title{font-size:25px;font-weight:900;color:#b63240;margin:9px 0}
+.modal-desc{font-size:13px;line-height:1.7;color:#69766e;margin:0 0 20px}
+.modal-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:12;background:#173d31;color:white;border:1px solid rgba(242,201,109,.55);padding:10px 16px;border-radius:30px;font-size:12px;font-weight:800;transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:720px){
+ .site{padding:14px 11px 20px}.topline{font-size:10px}.top-tag{padding:6px 9px}
+ .hero{margin:19px auto 15px}.subtitle{font-size:12px}.hero-decor{font-size:18px}
+ .main-card{border-radius:19px}.toolbar{padding:12px}.toolbar-group{width:100%}.toolbar-group .btn{flex:1;padding:9px 7px;font-size:11px}
+ .statusbar{padding:9px 12px;font-size:11px}.game-wrap{padding:10px 10px 5px}
+ .canvas-shell{padding:5px}canvas{height:48vh;min-height:285px}.canvas-label{top:11px;left:11px}
+ .legend{padding:7px 10px 12px;gap:5px}.character{padding:7px 5px;gap:5px;flex-direction:column;text-align:center}.char-icon{width:31px;height:31px;font-size:18px}.char-name{font-size:10px}.char-role{font-size:9px}
+ .bottom-grid{grid-template-columns:1fr;gap:9px;margin-top:10px}.panel{padding:13px}.character-buttons{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="snow-layer" id="snowLayer"></div>
+<div class="site">
+ <div class="topline">
+  <div class="brand"><div class="brand-mark">✦</div><span>WINTER WONDERLAND · CHRISTMAS GAME</span></div>
+  <div class="top-tag">✧ HOLIDAY SPECIAL ✧</div>
+ </div>
+ <section class="hero">
+  <div class="eyebrow">A LITTLE CHRISTMAS MYSTERY</div>
+  <h1>聖誕公仔<span>尋寶</span>大作戰</h1>
+  <p class="subtitle">四位公仔、四條命運路線，究竟邊個搵到真正嘅禮物？</p>
+  <div class="hero-decor">✧ ❄︎ 🎄 ❄︎ ✧</div>
+ </section>
+
+ <main class="main-card">
+  <div class="toolbar">
+   <div class="toolbar-group">
+    <button class="btn primary" id="raceBtn">🏁 四位一齊出發</button>
+    <button class="btn" id="quizBtn">🎬 觀眾競猜</button>
+    <button class="btn" id="peekBtn">👀 按住提示</button>
+   </div>
+   <div class="toolbar-group">
+    <button class="btn gold" id="snowBtn">❄️ 飄雪開</button>
+    <button class="btn" id="newBtn">🔀 新迷宮</button>
+    <button class="btn" id="resetBtn">↺ 重玩</button>
+   </div>
+  </div>
+  <div class="statusbar">
+   <div class="status-message"><span class="live-dot"></span><span id="banner">迷宮已準備好！選擇公仔，或讓四位一起出發。</span></div>
+   <div id="levelLabel">LEVEL 02 · 標準</div>
+  </div>
+  <div class="game-wrap">
+   <div class="canvas-shell">
+    <div class="canvas-label">THE GIFT MAZE · 01</div>
+    <canvas id="maze" aria-label="聖誕迷宮遊戲畫面"></canvas>
+   </div>
+  </div>
+  <div class="legend">
+   <div class="character"><div class="char-icon">⛄</div><div><div class="char-name">雪人仔</div><div class="char-role">迂迴探索</div></div></div>
+   <div class="character"><div class="char-icon">🧒</div><div><div class="char-name">小朋友</div><div class="char-role">忽快忽慢</div></div></div>
+   <div class="character"><div class="char-icon">🎅</div><div><div class="char-name">老人家</div><div class="char-role">死胡同專家</div></div></div>
+   <div class="character"><div class="char-icon">🦌</div><div><div class="char-name">聖誕鹿</div><div class="char-role">高速前進</div></div></div>
+  </div>
+ </main>
+
+ <section class="bottom-grid">
+  <div class="panel">
+   <h2 class="panel-title">❄️ 選擇迷宮難度</h2>
+   <div class="difficulty">
+    <button class="diff" data-c="13" data-r="9">簡單</button>
+    <button class="diff selected" data-c="17" data-r="11">標準</button>
+    <button class="diff" data-c="21" data-r="13">高難度</button>
+    <button class="diff" data-c="25" data-r="15">地獄級</button>
+   </div>
+   <p class="hint">難度越高，迷宮越大、路線越複雜。每次開啟新迷宮都會重新抽選真正的勝利者。</p>
+  </div>
+  <div class="panel">
+   <h2 class="panel-title">🎁 指定公仔出發</h2>
+   <div class="character-buttons">
+    <button class="char-btn" data-id="1"><span>⛄</span>雪人仔</button>
+    <button class="char-btn" data-id="2"><span>🧒</span>小朋友</button>
+    <button class="char-btn" data-id="3"><span>🎅</span>老人家</button>
+    <button class="char-btn" data-id="4"><span>🦌</span>聖誕鹿</button>
+   </div>
+   <p class="hint">也可以直接點擊迷宮中的公仔，讓指定角色單獨出發。</p>
+  </div>
+ </section>
+ <div class="footer-note">MADE WITH ✦ FOR A MAGICAL CHRISTMAS · GOOD LUCK & HAVE FUN</div>
+</div>
+
+<div class="modal" id="modal">
+ <div class="modal-box">
+  <div class="modal-emoji" id="mEmoji">🎁🎄</div>
+  <div class="modal-kicker">THE MYSTERY IS REVEALED</div>
+  <h2 class="modal-title" id="mTitle">搵到禮物啦！</h2>
+  <p class="modal-desc" id="mDesc">真正連通禮物盒嘅公仔終於揭曉！</p>
+  <div class="modal-actions">
+   <button class="btn" id="mReplay">↺ 重玩同一關</button>
+   <button class="btn primary" id="mNext">🔀 下一個迷宮</button>
+  </div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+ const canvas=document.getElementById('maze'),ctx=canvas.getContext('2d');
+ const stage=canvas.parentElement;
+ const banner=document.getElementById('banner'),modal=document.getElementById('modal');
+ const peekBtn=document.getElementById('peekBtn'),quizBtn=document.getElementById('quizBtn');
+ const snowLayer=document.getElementById('snowLayer');
+ const INFO={
+  1:{name:'雪人仔',emoji:'⛄',color:'#1989b5',trail:'rgba(25,137,181,.38)',speed:0.17},
+  2:{name:'小朋友',emoji:'🧒',color:'#27945e',trail:'rgba(39,148,94,.38)',speed:0.14},
+  3:{name:'老人家',emoji:'🎅',color:'#cf4051',trail:'rgba(207,64,81,.4)',speed:0.25},
+  4:{name:'聖誕鹿',emoji:'🦌',color:'#bd8127',trail:'rgba(189,129,39,.4)',speed:0.105}
+ };
+ let COLS=17,ROWS=11,grid=[],goal={c:0,r:0},winId=1,chars={};
+ let mode='IDLE',cell=24,ox=0,oy=0,elapsed=0,lastTs=0,peeking=false,quizMode=false,snowOn=true;
+ let flakes=[],snowAnim=true;
+
+ function makeSnow(){
+  snowLayer.innerHTML='';
+  for(let i=0;i<48;i++){
+   const d=document.createElement('i');d.className='snow-dot';
+   const size=2+Math.random()*4;d.style.width=size+'px';d.style.height=size+'px';
+   d.style.left=Math.random()*100+'%';d.style.animationDuration=(7+Math.random()*12)+'s';
+   d.style.animationDelay=(-Math.random()*18)+'s';d.style.opacity=(.2+Math.random()*.65);
+   snowLayer.appendChild(d);
+  }
+ }
+ function resize(){
+  const rect=stage.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.max(260,Math.floor(rect.width-18)),h=Math.max(260,Math.floor(Math.min(window.innerHeight*.59,560)));
+  canvas.width=w*dpr;canvas.height=h*dpr;canvas.style.width='100%';canvas.style.height=h+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  cell=Math.floor(Math.min(w/COLS,h/ROWS));cell=Math.max(12,cell);
+  ox=Math.floor((w-cell*COLS)/2);oy=Math.floor((h-cell*ROWS)/2);
+  draw();
+ }
+ const dirs=[{dc:0,dr:-1,a:'top',b:'bottom'},{dc:1,dr:0,a:'right',b:'left'},{dc:0,dr:1,a:'bottom',b:'top'},{dc:-1,dr:0,a:'left',b:'right'}];
+ function inside(c,r){return c>=0&&c<COLS&&r>=0&&r<ROWS}
+ function key(p){return p.c+','+p.r}
+ function neighbors(c,r){return dirs.map(d=>({c:c+d.dc,r:r+d.dr,d})).filter(p=>inside(p.c,p.r))}
+ function bfs(start,end){
+  const q=[start],prev=new Map([[key(start),null]]);
+  while(q.length){
+   const p=q.shift();if(p.c===end.c&&p.r===end.r)break;
+   for(const n of neighbors(p.c,p.r)){
+    if(grid[p.r][p.c].walls[n.d.a])continue;
+    const k=key(n);if(prev.has(k))continue;prev.set(k,p);q.push({c:n.c,r:n.r});
+   }
+  }
+  if(!prev.has(key(end)))return [start];
+  const out=[];let p=end;
+  while(p){out.push(p);p=prev.get(key(p));}
+  return out.reverse();
+ }
+ function makeMaze(){
+  modal.classList.remove('show');mode='IDLE';
+  // 老人家每局只有 5% 機會成為真正勝利者。
+  const roll=Math.random();
+  if(roll<.05)winId=3;
+  else {const pool=[1,2,4];winId=pool[Math.floor(Math.random()*pool.length)];}
+  grid=Array.from({length:ROWS},(_,r)=>Array.from({length:COLS},(_,c)=>({c,r,walls:{top:true,right:true,bottom:true,left:true},visited:false})));
+  const start={c:Math.floor(Math.random()*COLS),r:Math.floor(Math.random()*ROWS)};
+  const stack=[start];grid[start.r][start.c].visited=true;
+  while(stack.length){
+   const p=stack[stack.length-1];
+   const opts=neighbors(p.c,p.r).filter(n=>!grid[n.r][n.c].visited);
+   if(!opts.length){stack.pop();continue;}
+   const n=opts[Math.floor(Math.random()*opts.length)];
+   grid[p.r][p.c].walls[n.d.a]=false;grid[n.r][n.c].walls[n.d.b]=false;
+   grid[n.r][n.c].visited=true;stack.push({c:n.c,r:n.r});
+  }
+  // 起點分散於四角附近，禮物放在遠離起點的內部位置。
+  const starts={
+   1:{c:1,r:1},2:{c:COLS-2,r:1},3:{c:1,r:ROWS-2},4:{c:COLS-2,r:ROWS-2}
+  };
+  goal={c:Math.floor(COLS/2)+(Math.random()<.5?-1:1),r:Math.floor(ROWS/2)+(Math.random()<.5?-1:1)};
+  goal.c=Math.max(2,Math.min(COLS-3,goal.c));goal.r=Math.max(2,Math.min(ROWS-3,goal.r));
+  // 收集迷宮真正的盡頭；落敗角色會沿真實通道走入死胡同。
+  const leaves=[];
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+   const open=dirs.filter(d=>!grid[r][c].walls[d.a]).length;
+   if(open===1 && !(c===goal.c&&r===goal.r))leaves.push({c,r});
+  }
+  chars={};
+  for(let id=1;id<=4;id++){
+   const s=starts[id],toGoal=bfs(s,goal);
+   let path;
+   if(id===winId){path=toGoal;}
+   else{
+    const candidates=leaves.filter(p=>!(p.c===s.c&&p.r===s.r));
+    candidates.sort((a,b)=>{
+     const da=Math.abs(a.c-goal.c)+Math.abs(a.r-goal.r);
+     const db=Math.abs(b.c-goal.c)+Math.abs(b.r-goal.r);
+     return da-db;
+    });
+    const leaf=candidates[0]||s;
+    path=bfs(s,leaf);
+    // 老人家失敗時，特別選擇接近禮物的死胡同，製造「差一步」的錯覺。
+    if(id===3 && candidates.length){
+     const shortlist=candidates.slice(0,Math.max(1,Math.ceil(candidates.length*.25)));
+     const pick=shortlist[Math.floor(Math.random()*shortlist.length)];
+     path=bfs(s,pick);
+    }
+   }
+   chars[id]={id,start:s,path,idx:0,done:false,acc:0,won:false};
+  }
+  document.getElementById('levelLabel').textContent=`LEVEL ${String(({13:1,17:2,21:3,25:4})[COLS]).padStart(2,'0')} · ${({13:'簡單',17:'標準',21:'高難度',25:'地獄級'})[COLS]}`;
+  setBanner('迷宮已準備好！選擇公仔，或讓四位一起出發。');
+  resize();
+ }
+ function setBanner(t){banner.textContent=t}
+ function reset(){
+  modal.classList.remove('show');mode='IDLE';
+  Object.values(chars).forEach(ch=>{ch.idx=0;ch.done=false;ch.acc=0;ch.won=false});
+  document.querySelectorAll('.char-btn').forEach(b=>b.disabled=false);
+  document.getElementById('raceBtn').disabled=false;
+  setBanner('已重置！選擇公仔，或者讓四位一起出發。');draw();
+ }
+ function run(ids){
+  reset();mode='RUN';
+  Object.values(chars).forEach(ch=>{ch.done=!ids.includes(ch.id)});
+  document.querySelectorAll('.char-btn').forEach(b=>b.disabled=true);
+  document.getElementById('raceBtn').disabled=true;
+ }
+ function reveal(id,isRace){
+  mode='DONE';document.querySelectorAll('.char-btn').forEach(b=>b.disabled=false);document.getElementById('raceBtn').disabled=false;
+  const info=INFO[id];
+  document.getElementById('mEmoji').textContent=info.emoji+'🎁';
+  document.getElementById('mTitle').textContent=id===3?'🎉 老人家奇蹟大逆轉！':`${info.name} 搶先找到禮物！`;
+  document.getElementById('mDesc').textContent=id===3
+   ?'不可思議！老人家今次成功走出死胡同，完成 5% 的奇蹟逆襲！'
+   :`${isRace?'四位公仔同場競賽，':'這次出發的公仔中，'}真正連通禮物盒的是「${info.name}」！`;
+  modal.classList.add('show');
+ }
+ function draw(){
+  if(!ctx||!grid.length)return;
+  const w=canvas.width/(Math.min(window.devicePixelRatio||1,2)),h=canvas.height/(Math.min(window.devicePixelRatio||1,2));
+  ctx.clearRect(0,0,w,h);
+  // subtle paper texture dots
+  ctx.fillStyle='#fffefa';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='rgba(210,190,150,.15)';
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){ctx.beginPath();ctx.arc(ox+(c+.5)*cell,oy+(r+.5)*cell,1,0,Math.PI*2);ctx.fill()}
+  if(peeking&&!quizMode&&chars[winId]){
+   ctx.save();ctx.strokeStyle='rgba(220,164,54,.55)';ctx.lineWidth=Math.max(3,cell*.14);ctx.setLineDash([5,6]);ctx.lineCap='round';
+   trace(chars[winId].path,chars[winId].path.length);ctx.stroke();ctx.restore();
+  }
+  Object.values(chars).forEach(ch=>{
+   if(ch.idx<=0)return;ctx.save();ctx.strokeStyle=INFO[ch.id].trail;ctx.lineWidth=Math.max(4,cell*.17);ctx.lineCap='round';ctx.lineJoin='round';
+   trace(ch.path,ch.idx+1);ctx.stroke();ctx.restore();
+  });
+  // maze walls
+  ctx.save();ctx.strokeStyle='#b9434d';ctx.lineWidth=Math.max(2,cell*.075);ctx.lineCap='round';
+  ctx.shadowColor='rgba(160,54,57,.12)';ctx.shadowBlur=2;
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+   const x=ox+c*cell,y=oy+r*cell,wa=grid[r][c].walls;
+   ctx.beginPath();
+   if(wa.top){ctx.moveTo(x,y);ctx.lineTo(x+cell,y)}
+   if(wa.left){ctx.moveTo(x,y);ctx.lineTo(x,y+cell)}
+   if(r===ROWS-1&&wa.bottom){ctx.moveTo(x,y+cell);ctx.lineTo(x+cell,y+cell)}
+   if(c===COLS-1&&wa.right){ctx.moveTo(x+cell,y);ctx.lineTo(x+cell,y+cell)}
+   ctx.stroke();
+  }ctx.restore();
+  // gift pedestal
+  const gx=ox+(goal.c+.5)*cell,gy=oy+(goal.r+.5)*cell;
+  ctx.save();ctx.fillStyle='rgba(242,201,109,.24)';ctx.beginPath();ctx.arc(gx,gy,cell*.44,0,Math.PI*2);ctx.fill();
+  ctx.font=`${Math.floor(cell*.65)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🎁',gx,gy+1);ctx.restore();
+  Object.values(chars).forEach(ch=>{
+   const pt=ch.path[Math.min(ch.idx,ch.path.length-1)]||ch.start;
+   const x=ox+(pt.c+.5)*cell,y=oy+(pt.r+.5)*cell;
+   ctx.save();ctx.beginPath();ctx.arc(x,y,cell*.34,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+   ctx.lineWidth=2.2;ctx.strokeStyle=INFO[ch.id].color;ctx.stroke();
+   ctx.font=`${Math.floor(cell*.49)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(INFO[ch.id].emoji,x,y+1);
+   if(ch.done&&!ch.won&&ch.idx>0){ctx.font=`${Math.max(10,cell*.27)}px sans-serif`;ctx.fillText('🛑',x+cell*.23,y-cell*.24)}
+   ctx.restore();
+  });
+ }
+ function trace(path,count){
+  ctx.beginPath();path.slice(0,count).forEach((p,i)=>{const x=ox+(p.c+.5)*cell,y=oy+(p.r+.5)*cell;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+ }
+ function loop(ts){
+  if(!lastTs)lastTs=ts;const dt=Math.min(.05,(ts-lastTs)/1000);lastTs=ts;elapsed+=dt;
+  if(mode==='RUN'){
+   let active=0,winner=null;
+   Object.values(chars).forEach(ch=>{
+    if(ch.done)return;active++;ch.acc+=dt;
+    let speed=INFO[ch.id].speed;
+    if(ch.id===2 && Math.floor(elapsed*3)%7===0)speed*=0.55; // 小朋友偶爾突然加速
+    if(ch.id===3)speed*=1.18; // 老人家步伐較慢
+    if(ch.acc>=speed){
+     ch.acc=0;
+     if(ch.idx<ch.path.length-1)ch.idx++;
+     else{
+      ch.done=true;
+      const p=ch.path[ch.idx];
+      if(p.c===goal.c&&p.r===goal.r){ch.won=true;winner=ch.id}
+     }
+    }
+   });
+   if(winner)reveal(winner,active>1);
+   else if(Object.values(chars).every(ch=>ch.done)) {
+    mode='DONE';
+    const stuck=Object.values(chars).find(ch=>ch.idx>0) || Object.values(chars)[0];
+    document.getElementById('mEmoji').textContent=INFO[stuck.id].emoji+'🛑';
+    document.getElementById('mTitle').textContent='差一點就找到禮物！';
+    document.getElementById('mDesc').textContent=`${INFO[stuck.id].name} 走進了死胡同，今次未能找到真正的禮物。再試一次，看看會不會有奇蹟！`;
+    modal.classList.add('show');
+   }
+  }
+  draw();requestAnimationFrame(loop);
+ }
+ document.querySelectorAll('.char-btn').forEach(b=>b.addEventListener('click',()=>{
+  const id=Number(b.dataset.id);setBanner(`${INFO[id].emoji} ${INFO[id].name} 出發！`);run([id]);
+ }));
+ canvas.addEventListener('click',e=>{
+  if(mode!=='IDLE')return;const rect=canvas.getBoundingClientRect();
+  const mx=(e.clientX-rect.left)*(canvas.width/Math.min(window.devicePixelRatio||1,2)/rect.width);
+  const my=(e.clientY-rect.top)*(canvas.height/Math.min(window.devicePixelRatio||1,2)/rect.height);
+  for(const ch of Object.values(chars)){
+   const p=ch.start,x=ox+(p.c+.5)*cell,y=oy+(p.r+.5)*cell;
+   if(Math.hypot(mx-x,my-y)<cell*.65){setBanner(`${INFO[ch.id].name} 出發！`);run([ch.id]);break}
+  }
+ });
+ document.getElementById('raceBtn').addEventListener('click',()=>{setBanner('🏁 四位公仔同時出發！邊個會搶先找到禮物？');run([1,2,3,4])});
+ document.getElementById('newBtn').addEventListener('click',makeMaze);
+ document.getElementById('resetBtn').addEventListener('click',reset);
+ document.getElementById('mReplay').addEventListener('click',reset);
+ document.getElementById('mNext').addEventListener('click',makeMaze);
+ quizBtn.addEventListener('click',()=>{
+  quizMode=!quizMode;peeking=false;quizBtn.classList.toggle('active',quizMode);
+  peekBtn.style.display=quizMode?'none':'inline-block';
+  quizBtn.textContent=quizMode?'🎬 競猜模式：開':'🎬 觀眾競猜';
+  setBanner(quizMode?'競猜模式已開！提示路線已隱藏，估下邊位公仔會勝出。':'競猜模式已關閉。');draw();
+ });
+ const peekStart=()=>{if(!quizMode&&mode==='IDLE'){peeking=true;draw()}};
+ const peekEnd=()=>{peeking=false;draw()};
+ peekBtn.addEventListener('pointerdown',peekStart);['pointerup','pointerleave','pointercancel'].forEach(ev=>peekBtn.addEventListener(ev,peekEnd));
+ document.getElementById('snowBtn').addEventListener('click',e=>{
+  snowOn=!snowOn;snowLayer.style.display=snowOn?'block':'none';e.currentTarget.textContent=snowOn?'❄️ 飄雪開':'☃️ 飄雪關';
+ });
+ document.querySelectorAll('.diff').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.diff').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');
+  COLS=Number(b.dataset.c);ROWS=Number(b.dataset.r);makeMaze();
+ }));
+ window.addEventListener('resize',resize);
+ makeSnow();makeMaze();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
