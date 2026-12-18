@@ -23,6 +23,9 @@ body:before,body:after{content:"";position:fixed;pointer-events:none;z-index:0;b
 body:before{width:440px;height:440px;top:-270px;left:-150px}
 body:after{width:520px;height:520px;bottom:-380px;right:-180px}
 .snow-layer{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.floating-decor{position:fixed;inset:0;pointer-events:none;z-index:1.5;overflow:hidden}
+.floating-decor span{position:absolute;opacity:.19;filter:drop-shadow(0 3px 5px rgba(0,0,0,.25));user-select:none;animation:twinkle 4s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.10;transform:rotate(-8deg) scale(.92)}to{opacity:.27;transform:rotate(8deg) scale(1.06)}}
 /* Christmas decorations in the page background */
 .festive-backdrop{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .garland{position:absolute;top:-17px;left:-2%;width:104%;height:76px;border-bottom:3px solid rgba(39,105,70,.9);border-radius:0 0 50% 50%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
@@ -106,6 +109,7 @@ canvas{display:block;width:100%;height:min(58vh,560px);min-height:310px;touch-ac
 <body>
 <div class="festive-backdrop" aria-hidden="true"><div class="bg-lights"></div><div class="garland"></div><div class="corner-decor left">🎄</div><div class="corner-decor right">🎅</div></div>
 <div class="snow-layer" id="snowLayer"></div>
+<div class="floating-decor" id="floatingDecor" aria-hidden="true"></div>
 <div class="site">
  <div class="topline">
   <div class="brand"><div class="brand-mark">✦</div><span>WINTER WONDERLAND · CHRISTMAS GAME</span></div>
@@ -192,30 +196,46 @@ canvas{display:block;width:100%;height:min(58vh,560px);min-height:310px;touch-ac
 <script>
 (() => {
  const canvas=document.getElementById('maze'),ctx=canvas.getContext('2d');
+ const sackImage=new Image();sackImage.src='santa-gift-sack.png';sackImage.onload=()=>draw();
  const stage=canvas.parentElement;
  const banner=document.getElementById('banner'),modal=document.getElementById('modal');
  const peekBtn=document.getElementById('peekBtn'),quizBtn=document.getElementById('quizBtn');
  const snowLayer=document.getElementById('snowLayer');
  const musicBtn=document.getElementById('musicBtn');
- let audioCtx=null,musicTimer=null,musicStep=0,musicOn=false;
- // Original little holiday melody composed for this game (not a commercial recording).
- const holidayNotes=[659,784,880,784,659,587,523,587,659,659,587,587,659,784,880,988,880,784,659,587,523,587,659,784];
- function playHolidayNote(freq){
-  if(!audioCtx||!musicOn)return;const now=audioCtx.currentTime;
-  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
-  osc.type='sine';osc.frequency.setValueAtTime(freq,now);
-  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.075,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.42);
-  osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+.44);
-  const soft=audioCtx.createOscillator(),sg=audioCtx.createGain();soft.type='triangle';soft.frequency.setValueAtTime(freq/2,now);sg.gain.setValueAtTime(.0001,now);sg.gain.exponentialRampToValueAtTime(.018,now+.03);sg.gain.exponentialRampToValueAtTime(.0001,now+.36);soft.connect(sg);sg.connect(audioCtx.destination);soft.start(now);soft.stop(now+.38);
+ let audioCtx=null,musicTimer=null,musicOn=false,musicIndex=0,musicNoteIndex=0;
+ // Public-domain Christmas carols arranged as a soft piano-like melody.
+ const NOTE={G4:392,A4:440,B4:494,C5:523,D5:587,E5:659,F5:698,G5:784,A5:880};
+ const carols=[
+  {name:'Jingle Bells',notes:['E5','E5','E5','E5','E5','E5','E5','G5','C5','D5','E5','F5','F5','F5','F5','F5','E5','E5','E5','E5','D5','D5','E5','D5','G5'],beat:390},
+  {name:'We Wish You a Merry Christmas',notes:['G4','C5','C5','D5','C5','B4','A4','A4','A4','D5','D5','E5','D5','C5','B4','G4','G4','E5','E5','F5','E5','D5','C5','A4','G4','G4','A4','D5','B4','C5'],beat:430},
+  {name:'Silent Night',notes:['G4','A4','G4','E5','G4','A4','G4','E5','D5','D5','B4','C5','C5','G4','A4','A4','C5','B4','A4','G4'],beat:520}
+ ];
+ function pianoNote(name,when,duration){
+  const freq=NOTE[name];if(!freq||!audioCtx)return;
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='triangle';osc.frequency.setValueAtTime(freq,when);
+  gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(.095,when+.018);gain.gain.exponentialRampToValueAtTime(.0001,when+duration*.92);
+  const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=2600;osc.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);osc.start(when);osc.stop(when+duration);
+ }
+ function scheduleCarols(){
+  if(!musicOn||!audioCtx)return;
+  const song=carols[musicIndex],name=song.notes[musicNoteIndex];
+  pianoNote(name,audioCtx.currentTime+.015,song.beat/1000);
+  musicNoteIndex++;
+  if(musicNoteIndex>=song.notes.length){musicNoteIndex=0;musicIndex=(musicIndex+1)%carols.length;}
+  musicTimer=setTimeout(scheduleCarols,song.beat);
  }
  async function toggleMusic(){
   if(!musicOn){
    const AC=window.AudioContext||window.webkitAudioContext;if(!AC){setBanner('此瀏覽器未支援背景音樂播放。');return;}
-   audioCtx=audioCtx||new AC();if(audioCtx.state==='suspended')await audioCtx.resume();musicOn=true;musicBtn.textContent='🎵 聖誕音樂：開';musicBtn.classList.add('active');musicBtn.setAttribute('aria-pressed','true');
-   playHolidayNote(holidayNotes[musicStep++%holidayNotes.length]);musicTimer=setInterval(()=>playHolidayNote(holidayNotes[musicStep++%holidayNotes.length]),390);
-  }else{musicOn=false;clearInterval(musicTimer);musicTimer=null;musicBtn.textContent='🎵 聖誕音樂：關';musicBtn.classList.remove('active');musicBtn.setAttribute('aria-pressed','false');}
+   audioCtx=audioCtx||new AC();if(audioCtx.state==='suspended')await audioCtx.resume();musicOn=true;musicBtn.textContent='🎹 聖誕鋼琴：開';musicBtn.classList.add('active');musicBtn.setAttribute('aria-pressed','true');scheduleCarols();
+  }else{musicOn=false;clearTimeout(musicTimer);musicTimer=null;musicBtn.textContent='🎹 聖誕鋼琴：關';musicBtn.classList.remove('active');musicBtn.setAttribute('aria-pressed','false');}
  }
- musicBtn.addEventListener('click',toggleMusic);
+ musicBtn.textContent='🎹 聖誕鋼琴：關';musicBtn.addEventListener('click',toggleMusic);
+ // Scatter subtle festive ornaments around the full page background, never blocking controls.
+ const decor=document.getElementById('floatingDecor');
+ const ornaments=['🎄','🎅','🦌','🎁','🔔','⭐','❄️','🧦','🍬','🕯️','🧸','✨'];
+ for(let i=0;i<32;i++){const item=document.createElement('span');item.textContent=ornaments[i%ornaments.length];item.style.left=(3+Math.random()*94)+'%';item.style.top=(3+Math.random()*91)+'%';item.style.fontSize=(18+Math.random()*28)+'px';item.style.animationDelay=(-Math.random()*4)+'s';decor.appendChild(item);}
+
  const INFO={
   1:{name:'雪人仔',emoji:'⛄',color:'#1989b5',trail:'rgba(25,137,181,.38)',speed:0.17},
   2:{name:'小朋友',emoji:'🧒',color:'#27945e',trail:'rgba(39,148,94,.38)',speed:0.14},
@@ -371,19 +391,21 @@ canvas{display:block;width:100%;height:min(58vh,560px);min-height:310px;touch-ac
    if(c===COLS-1&&wa.right){ctx.moveTo(x+cell,y);ctx.lineTo(x+cell,y+cell)}
    ctx.stroke();
   }ctx.restore();
-  // Gift: deeper ruby-red box, bright gold ribbon and a soft halo for stronger contrast.
+  // Santa's gift sack: transparent cutout based on the user's reference photo.
   const gx=ox+(goal.c+.5)*cell,gy=oy+(goal.r+.5)*cell;
   ctx.save();
-  const glow=ctx.createRadialGradient(gx,gy,cell*.08,gx,gy,cell*.62);
-  glow.addColorStop(0,'rgba(255,218,104,.58)');glow.addColorStop(1,'rgba(255,218,104,0)');
-  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(gx,gy,cell*.62,0,Math.PI*2);ctx.fill();
-  const bw=cell*.62,bh=cell*.48,bx=gx-bw/2,by=gy-bh/2+cell*.07;
-  ctx.shadowColor='rgba(93,15,22,.38)';ctx.shadowBlur=cell*.16;ctx.fillStyle='#a90f25';ctx.fillRect(bx,by,bw,bh);
-  ctx.shadowBlur=0;ctx.fillStyle='#d21f35';ctx.fillRect(bx+cell*.035,by+cell*.025,bw-cell*.07,bh-cell*.05);
-  ctx.fillStyle='#ffd45e';ctx.fillRect(gx-cell*.065,by,cell*.13,bh);ctx.fillRect(bx,gy-cell*.035,bw,cell*.12);
-  ctx.strokeStyle='#ffe9a2';ctx.lineWidth=Math.max(1,cell*.035);ctx.strokeRect(bx,by,bw,bh);
-  ctx.beginPath();ctx.ellipse(gx-cell*.09,by-cell*.055,cell*.12,cell*.075,-.45,0,Math.PI*2);ctx.ellipse(gx+cell*.09,by-cell*.055,cell*.12,cell*.075,.45,0,Math.PI*2);ctx.fillStyle='#f6c84f';ctx.fill();
-  ctx.beginPath();ctx.arc(gx,by-cell*.045,cell*.045,0,Math.PI*2);ctx.fillStyle='#fff0ad';ctx.fill();ctx.restore();
+  const glow=ctx.createRadialGradient(gx,gy,cell*.08,gx,gy,cell*.78);
+  glow.addColorStop(0,'rgba(255,218,104,.72)');glow.addColorStop(1,'rgba(255,218,104,0)');
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(gx,gy,cell*.78,0,Math.PI*2);ctx.fill();
+  if(sackImage.complete && sackImage.naturalWidth){
+   const iw=cell*.94, ih=iw*(sackImage.naturalHeight/sackImage.naturalWidth);
+   ctx.shadowColor='rgba(73,8,17,.35)';ctx.shadowBlur=cell*.12;
+   ctx.drawImage(sackImage,gx-iw/2,gy-ih/2,iw,ih);
+  }else{
+   ctx.fillStyle='#a90f25';ctx.fillRect(gx-cell*.27,gy-cell*.22,cell*.54,cell*.44);
+   ctx.fillStyle='#ffd45e';ctx.fillRect(gx-cell*.045,gy-cell*.22,cell*.09,cell*.44);
+  }
+  ctx.restore();
   Object.values(chars).forEach(ch=>{
    const pt=ch.path[Math.min(ch.idx,ch.path.length-1)]||ch.start;
    const x=ox+(pt.c+.5)*cell,y=oy+(pt.r+.5)*cell;
